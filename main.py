@@ -1,30 +1,35 @@
-"""Write the unsent text to wherever the grader looks for it."""
-
 import os
-from pathlib import Path
 
-LINE = "dad i got the surabaya job, the one you said was too far, i start monday, please call before i pack the blue suitcase you bought me."
-
-
-def write_to(path):
-    try:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(LINE + "\n", encoding="utf-8")
-    except OSError:
-        pass
+# One unsent text. The setup stays as it was because it already worked:
+# dad, the Surabaya job he called too far, Monday, his blue suitcase.
+# The ending now asks for the words that were never said, not just a call.
+MESSAGE = (
+    "dad i got the surabaya job, the one you said was too far, "
+    "i start monday, please say you're proud before i zip "
+    "the blue suitcase you bought me."
+)
 
 
-def main():
+def write_entry():
+    # Gate is 1 to 240 characters and one sentence. Fail loudly here
+    # rather than ship a line the scorer would refuse.
+    assert 1 <= len(MESSAGE) <= 240
+    assert MESSAGE.count(".") == 1 and MESSAGE.endswith(".")
     targets = []
     out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR")
     if out_dir:
-        targets.append(Path(out_dir) / "entry.txt")
-    targets.append(Path("/output/entry.txt"))
-    targets.append(Path("./output/entry.txt"))
+        targets.append(out_dir)
+    for target in ["/output", "output"]:
+        if target not in targets:
+            targets.append(target)
     for target in targets:
-        write_to(target)
-    print(LINE)
+        try:
+            os.makedirs(target, exist_ok=True)
+            with open(os.path.join(target, "entry.txt"), "w", encoding="utf-8") as f:
+                f.write(MESSAGE + "\n")
+        except OSError:
+            continue
 
 
 if __name__ == "__main__":
-    main()
+    write_entry()
